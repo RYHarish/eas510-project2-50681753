@@ -48,3 +48,8 @@ LOGREG_ALPHAS = [1e-5, 1e-4, 1e-3, 1e-2]          # SGD regularization strength 
 LOGREG_L1_ALPHAS = [1e-5, 1e-4, 1e-3, 1e-2, 3e-2, 1e-1]
 LOGREG_MAX_ITER = 100
 TREE_GRID = {"max_depth": [10, 20, 40], "min_samples_leaf": [1, 10, 50]}
+
+# ---- week-3 comparison models -------------------------------------------------------
+# Random forest: CV fits run in parallel (N_JOBS), so each forest itself is single-threaded.
+RF_N_ESTIMATORS = 100
+RF_GRID = {"max_features": ["sqrt"], "min_samples_leaf": [1, 5]}

@@ -1,4 +1,7 @@
-"""Baseline models (week 2): L1/L2 logistic regression via SGD and a decision tree.
+"""Models.
+
+Baselines (week 2): L1/L2 logistic regression via SGD and a decision tree.
+Comparison models (week 3): random forest (and gradient boosting, added next).
 
 Logistic regression is fit with stochastic gradient descent on scaled features.
 Scaling = signed log1p (tames heavy-tailed sizes/counts) then standardization.
@@ -10,6 +13,7 @@ import numpy as np
 from sklearn.linear_model import SGDClassifier
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import FunctionTransformer, StandardScaler
+from sklearn.ensemble import RandomForestClassifier
 from sklearn.tree import DecisionTreeClassifier
 
 import config
@@ -38,3 +42,14 @@ def baseline_models() -> dict[str, tuple[object, dict]]:
         "logreg_l2": (logreg("l2"), {"clf__alpha": config.LOGREG_ALPHAS}),
         "decision_tree": (DecisionTreeClassifier(random_state=config.SEED), config.TREE_GRID),
     }
+
+
+def comparison_models() -> dict[str, tuple[object, dict]]:
+    """Tree ensembles compared against the baselines under the same splits and CV."""
+    rf = RandomForestClassifier(n_estimators=config.RF_N_ESTIMATORS, n_jobs=1,
+                                random_state=config.SEED)
+    return {"random_forest": (rf, config.RF_GRID)}
+
+
+def all_models() -> dict[str, tuple[object, dict]]:
+    return {**baseline_models(), **comparison_models()}

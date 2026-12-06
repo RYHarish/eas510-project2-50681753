@@ -15,7 +15,7 @@ import config
 from src.data import load_dataset, write_bundled_sample
 from src.eda import run_eda
 from src.experiment import run_experiment
-from src.models import baseline_models
+from src.models import all_models, baseline_models
 from src.splits import describe_splits, make_splits
 
 
@@ -30,7 +30,11 @@ def parse_args():
                    help="bundled sample (default) or the full EMBER subsample")
     p.add_argument("--full", action="store_true",
                    help="shorthand for --data full (the full-experiment entry point)")
-    p.add_argument("--stage", choices=["prepare", "eda", "baselines", "all"], default="all")
+    p.add_argument("--stage", choices=["prepare", "eda", "baselines", "models", "all"],
+                   default="all",
+                   help="baselines = week-2 models only (results/<data>/baselines/); "
+                        "models = baselines + comparison models (results/<data>/models/); "
+                        "all = eda + models")
     args = p.parse_args()
     if args.full:
         args.data = "full"
@@ -58,8 +62,11 @@ def main():
 
     if args.stage in ("eda", "all"):
         print("[main] EDA:", run_eda(ds, out / "eda"))
-    if args.stage in ("baselines", "all"):
-        res = run_experiment(ds, splits, baseline_models(), out / "baselines")
+    if args.stage in ("baselines", "models", "all"):
+        if args.stage == "baselines":
+            res = run_experiment(ds, splits, baseline_models(), out / "baselines")
+        else:
+            res = run_experiment(ds, splits, all_models(), out / "models")
         cols = ["split", "model", "roc_auc", "precision", "recall", "f1",
                 "recall@0.1%fpr", "recall@1.0%fpr", "test_fpr@1.0%fpr",
                 "distinct_test_scores", "cv_auc"]

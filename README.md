@@ -17,7 +17,7 @@ src/
   data.py            index raw files, stratified subsample, vectorize, cache, bundled sample
   splits.py          random vs. time split (same pool, same training size)
   eda.py             class balance, missing values, feature scales
-  models.py          L1/L2 logistic regression (SGD) + decision tree, with CV grids
+  models.py          L1/L2 logistic regression (SGD), decision tree, random forest, with CV grids
   evaluate.py        ROC-AUC, precision/recall/F1, confusion matrix, recall @ 0.1%/1% FPR
   experiment.py      CV tuning on the training period, test evaluation, plots
 notebooks/eda.ipynb  interactive look at the raw JSON columns
@@ -49,9 +49,10 @@ python main.py --full                   # builds data/processed/ on first run, t
 # run single stages
 python main.py --full --stage prepare     # subsample + vectorize + splits only
 python main.py --full --stage eda
-python main.py --full --stage baselines
+python main.py --full --stage baselines   # week-2 baselines only
+python main.py --full --stage models      # baselines + comparison models
 ```
-Outputs go to `results/<sample|full>/` (`splits.csv`, `eda/`, `baselines/`).
+Outputs go to `results/<sample|full>/` (`splits.csv`, `eda/`, `baselines/`, `models/`).
 
 ## Data and subsampling
 - Pool: the 750,000 labeled EMBER 2018 samples first seen Jan–Dec 2018. The 50,000 benign-only
