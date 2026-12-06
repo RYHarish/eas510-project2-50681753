@@ -61,7 +61,8 @@ def main():
     if args.stage in ("baselines", "all"):
         res = run_experiment(ds, splits, baseline_models(), out / "baselines")
         cols = ["split", "model", "roc_auc", "precision", "recall", "f1",
-                "recall@0.1%fpr", "recall@1.0%fpr", "cv_auc"]
+                "recall@0.1%fpr", "recall@1.0%fpr", "test_fpr@1.0%fpr",
+                "distinct_test_scores", "cv_auc"]
         print(res[cols].to_string(index=False))
 
 

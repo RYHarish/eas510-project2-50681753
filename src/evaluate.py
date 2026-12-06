@@ -41,9 +41,11 @@ def metrics(y, score, pred, thresholds: dict) -> dict:
            "recall": recall_score(y, pred, zero_division=0),
            "f1": f1_score(y, pred, zero_division=0),
            "fpr": fp / max(fp + tn, 1), "tn": tn, "fp": fp, "fn": fn, "tp": tp}
-    pos = score[y == 1]
+    pos, neg = score[y == 1], score[y == 0]
     for t in config.FPR_TARGETS:
         out[f"recall@{t:.1%}fpr"] = float((pos > thresholds[t]).mean()) if len(pos) else 0.0
+        # FPR the validation threshold actually produces on these rows (drift moves it)
+        out[f"test_fpr@{t:.1%}fpr"] = float((neg > thresholds[t]).mean()) if len(neg) else 0.0
         out[f"roc_recall@{t:.1%}fpr"] = roc_recall_at_fpr(y, score, t)
     return {k: (round(float(v), 4) if isinstance(v, (float, np.floating)) else int(v)) for k, v in out.items()}
 

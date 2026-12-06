@@ -69,7 +69,11 @@ def run_experiment(ds, splits, models, out_dir: Path) -> pd.DataFrame:
             pred = gs.best_estimator_.predict(Xte)
             elapsed = time.time() - t0
             m = metrics(yte, score, pred, thr)
+            # few distinct scores = many ties: a fixed-FPR threshold then cannot be placed
+            # between tied samples, which is why the decision tree's recall@FPR collapses
             rows.append({"split": split_name, "model": model_name, **m,
+                         "distinct_test_scores": int(np.unique(score).size),
+                         **{f"threshold@{t:.1%}fpr": round(v, 6) for t, v in thr.items()},
                          "cv_auc": round(gs.best_score_, 4), "train_n": len(tr),
                          "best_params": json.dumps(gs.best_params_), "seconds": round(elapsed, 1)})
             print(f"[exp] {split_name:6s} {model_name:14s} AUC={m['roc_auc']:.4f} "
