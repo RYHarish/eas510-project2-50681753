@@ -61,7 +61,11 @@ Outputs go to `results/<sample|full>/` (`splits.csv`, `eda/`, `baselines/`).
   deterministically by `main.py`.
 - Time split: train = Jan–Jun 2018 (60,794 rows), test = Jul–Dec 2018 (89,205 rows).
 - Random split: stratified random split of the same pool with the same 60,794 training rows.
-- Hyperparameters are tuned with 3-fold CV on the training rows only.
+- Validation hold-out: the last training month (Jun 2018) for the time split, and a stratified
+  random slice of the same size for the random split. It is used only to choose decision
+  thresholds; models are fit on the remaining training rows.
+- Hyperparameters are tuned with 3-fold CV on the fit rows only (expanding-window folds by
+  month for the time split, stratified shuffled folds for the random split).
 
 ## Reproducibility
 Seeds, subsample size, split cutoff and grids are in `config.py`. The sample run

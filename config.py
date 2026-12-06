@@ -27,6 +27,11 @@ TIME_TRAIN_END = "2018-06"
 # Random split: stratified random split of the same pool with the SAME number of
 # training rows as the time split, so the only difference is how rows are assigned.
 
+# Validation hold-out (used to pick decision thresholds; never used for fitting).
+# Time split: the last VAL_MONTHS training months. Random split: a stratified random
+# slice of its training rows with the same size. Models are fit on the remaining rows.
+VAL_MONTHS = 1
+
 # ---- evaluation ----------------------------------------------------------------
 FPR_TARGETS = (0.001, 0.01)   # report recall at 0.1% and 1% false-positive rate
 CV_FOLDS = 3

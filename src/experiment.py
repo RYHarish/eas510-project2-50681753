@@ -57,7 +57,7 @@ def linear_group_weights(model) -> dict:
 def run_experiment(ds, splits, models, out_dir: Path) -> pd.DataFrame:
     out_dir.mkdir(parents=True, exist_ok=True)
     rows, monthly, rocs, details = [], [], {}, {}
-    for split_name, (tr, te) in splits.items():
+    for split_name, (tr, _val, te) in splits.items():
         Xtr, ytr, Xte, yte = ds.X[tr], ds.y[tr], ds.X[te], ds.y[te]
         for model_name, (est, grid) in models.items():
             t0 = time.time()
