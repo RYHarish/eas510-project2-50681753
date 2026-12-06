@@ -1,7 +1,7 @@
 """Models.
 
 Baselines (week 2): L1/L2 logistic regression via SGD and a decision tree.
-Comparison models (week 3): random forest (and gradient boosting, added next).
+Comparison models (week 3): random forest and histogram gradient boosting.
 
 Logistic regression is fit with stochastic gradient descent on scaled features.
 Scaling = signed log1p (tames heavy-tailed sizes/counts) then standardization.
@@ -13,7 +13,7 @@ import numpy as np
 from sklearn.linear_model import SGDClassifier
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import FunctionTransformer, StandardScaler
-from sklearn.ensemble import RandomForestClassifier
+from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier
 from sklearn.tree import DecisionTreeClassifier
 
 import config
@@ -48,7 +48,12 @@ def comparison_models() -> dict[str, tuple[object, dict]]:
     """Tree ensembles compared against the baselines under the same splits and CV."""
     rf = RandomForestClassifier(n_estimators=config.RF_N_ESTIMATORS, n_jobs=1,
                                 random_state=config.SEED)
-    return {"random_forest": (rf, config.RF_GRID)}
+    # early_stopping=False: every grid point trains the full HGB_MAX_ITER rounds, so CV
+    # compares the grid fairly and no extra internal split of the fit rows is taken
+    hgb = HistGradientBoostingClassifier(max_iter=config.HGB_MAX_ITER, early_stopping=False,
+                                         random_state=config.SEED)
+    return {"random_forest": (rf, config.RF_GRID),
+            "hist_gradient_boosting": (hgb, config.HGB_GRID)}
 
 
 def all_models() -> dict[str, tuple[object, dict]]:

@@ -53,3 +53,7 @@ TREE_GRID = {"max_depth": [10, 20, 40], "min_samples_leaf": [1, 10, 50]}
 # Random forest: CV fits run in parallel (N_JOBS), so each forest itself is single-threaded.
 RF_N_ESTIMATORS = 100
 RF_GRID = {"max_features": ["sqrt"], "min_samples_leaf": [1, 5]}
+
+# Histogram gradient boosting: features are binned (255 bins), so no scaling is needed.
+HGB_MAX_ITER = 300
+HGB_GRID = {"learning_rate": [0.1], "max_leaf_nodes": [31, 63]}
