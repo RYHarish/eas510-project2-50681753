@@ -1,0 +1,17 @@
+{
+  "data": "full",
+  "stage": "all",
+  "seed": 42,
+  "python": "3.14.0",
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "cpu_count": 14,
+  "packages": {
+    "numpy": "2.5.3",
+    "pandas": "3.0.5",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1",
+    "matplotlib": "3.11.2"
+  },
+  "runtime_seconds": 1105.3,
+  "peak_memory_mb": 8107
+}

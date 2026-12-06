@@ -1,0 +1,10 @@
+,random/decision_tree,random/random_forest,time/decision_tree,time/random_forest
+histogram,0.1256,0.3083,0.1012,0.3123
+byteentropy,0.2688,0.2408,0.2614,0.252
+strings,0.0582,0.1494,0.0935,0.1533
+general,0.0593,0.0158,0.0216,0.0146
+header,0.0503,0.0576,0.0745,0.0563
+section,0.0381,0.0503,0.0372,0.0419
+imports,0.0626,0.1024,0.0987,0.0953
+exports,0.0,0.0031,0.0,0.0026
+datadirectories,0.3371,0.0723,0.312,0.0717
