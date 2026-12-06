@@ -43,6 +43,8 @@ CV_SCORING = "roc_auc"
 N_JOBS = 6   # parallel CV fits; each logreg worker holds a float64 copy of the training data
 
 # ---- week-2 baselines: hyperparameter grids (tuned by CV on the training period only)
-LOGREG_ALPHAS = [1e-5, 1e-4, 1e-3, 1e-2]          # SGD regularization strength
+LOGREG_ALPHAS = [1e-5, 1e-4, 1e-3, 1e-2]          # SGD regularization strength (L2)
+# L1 needs stronger penalties before weights reach exactly zero, so its grid goes higher.
+LOGREG_L1_ALPHAS = [1e-5, 1e-4, 1e-3, 1e-2, 3e-2, 1e-1]
 LOGREG_MAX_ITER = 100
 TREE_GRID = {"max_depth": [10, 20, 40], "min_samples_leaf": [1, 10, 50]}

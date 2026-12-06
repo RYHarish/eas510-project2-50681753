@@ -26,11 +26,15 @@ def linear_preprocessor():
 def baseline_models() -> dict[str, tuple[object, dict]]:
     """name -> (estimator, CV param grid)."""
     def logreg(penalty):
+        # Averaged SGD (average=True) returns the mean of all iterates, which is almost never
+        # exactly zero, so it erases L1 sparsity (about 2,170 of 2,381 weights on the sample stayed nonzero at
+        # every alpha). L1 therefore uses the last iterate; L2 keeps averaging for stability.
         return Pipeline(linear_preprocessor() + [(
             "clf", SGDClassifier(loss="log_loss", penalty=penalty, max_iter=config.LOGREG_MAX_ITER,
-                                 tol=1e-4, average=True, random_state=config.SEED))])
+                                 tol=1e-4, average=(penalty != "l1"),
+                                 random_state=config.SEED))])
     return {
-        "logreg_l1": (logreg("l1"), {"clf__alpha": config.LOGREG_ALPHAS}),
+        "logreg_l1": (logreg("l1"), {"clf__alpha": config.LOGREG_L1_ALPHAS}),
         "logreg_l2": (logreg("l2"), {"clf__alpha": config.LOGREG_ALPHAS}),
         "decision_tree": (DecisionTreeClassifier(random_state=config.SEED), config.TREE_GRID),
     }
