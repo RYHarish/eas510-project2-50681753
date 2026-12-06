@@ -2,7 +2,8 @@
 
 Examples
     python main.py                       # everything on the bundled sample (~1 min)
-    python main.py --data full           # full subsample (needs data/raw, see data/download.py)
+    python main.py --full                # full subsample (needs data/raw, see data/download.py)
+    python main.py --data full           # same as --full
     python main.py --data full --stage prepare   # only build the vectorized subsample + bundled sample
 """
 import argparse
@@ -27,8 +28,13 @@ def parse_args():
     p = argparse.ArgumentParser(description="EAS 510 Project 2")
     p.add_argument("--data", choices=["sample", "full"], default="sample",
                    help="bundled sample (default) or the full EMBER subsample")
+    p.add_argument("--full", action="store_true",
+                   help="shorthand for --data full (the full-experiment entry point)")
     p.add_argument("--stage", choices=["prepare", "eda", "baselines", "all"], default="all")
-    return p.parse_args()
+    args = p.parse_args()
+    if args.full:
+        args.data = "full"
+    return args
 
 
 def main():

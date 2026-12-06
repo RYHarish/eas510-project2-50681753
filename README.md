@@ -44,12 +44,12 @@ python main.py
 
 # 2) Full experiment (~10 min on a 14-core laptop, ~11 GB disk)
 python data/download.py                 # 1.6 GB download -> data/raw/ember2018/
-python main.py --data full              # builds data/processed/ on first run, then EDA + baselines
+python main.py --full                   # builds data/processed/ on first run, then EDA + baselines
 
 # run single stages
-python main.py --data full --stage prepare     # subsample + vectorize + splits only
-python main.py --data full --stage eda
-python main.py --data full --stage baselines
+python main.py --full --stage prepare     # subsample + vectorize + splits only
+python main.py --full --stage eda
+python main.py --full --stage baselines
 ```
 Outputs go to `results/<sample|full>/` (`splits.csv`, `eda/`, `baselines/`).
 
