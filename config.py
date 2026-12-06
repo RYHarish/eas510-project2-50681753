@@ -57,3 +57,12 @@ RF_GRID = {"max_features": ["sqrt"], "min_samples_leaf": [1, 5]}
 # Histogram gradient boosting: features are binned (255 bins), so no scaling is needed.
 HGB_MAX_ITER = 300
 HGB_GRID = {"learning_rate": [0.1], "max_leaf_nodes": [31, 63]}
+
+# ---- bundled-sample run (`python main.py`) ------------------------------------------
+# The assignment requires the sample run to finish within 5 minutes on a CPU-only
+# 8 GB machine. Gradient boosting dominates the runtime (2,381 features are binned and
+# scanned every round), so the sample run uses one smaller configuration per ensemble.
+# These settings are for checking that the pipeline works, not for reported results.
+SAMPLE_RF_GRID = {"max_features": ["sqrt"], "min_samples_leaf": [1]}
+SAMPLE_HGB_MAX_ITER = 100
+SAMPLE_HGB_GRID = {"learning_rate": [0.1], "max_leaf_nodes": [31]}

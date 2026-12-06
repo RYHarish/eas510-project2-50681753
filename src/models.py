@@ -44,17 +44,19 @@ def baseline_models() -> dict[str, tuple[object, dict]]:
     }
 
 
-def comparison_models() -> dict[str, tuple[object, dict]]:
-    """Tree ensembles compared against the baselines under the same splits and CV."""
+def comparison_models(sample: bool = False) -> dict[str, tuple[object, dict]]:
+    """Tree ensembles compared against the baselines under the same splits and CV.
+    sample=True uses the smaller SAMPLE_* settings so the bundled-sample run stays fast."""
     rf = RandomForestClassifier(n_estimators=config.RF_N_ESTIMATORS, n_jobs=1,
                                 random_state=config.SEED)
     # early_stopping=False: every grid point trains the full HGB_MAX_ITER rounds, so CV
     # compares the grid fairly and no extra internal split of the fit rows is taken
-    hgb = HistGradientBoostingClassifier(max_iter=config.HGB_MAX_ITER, early_stopping=False,
-                                         random_state=config.SEED)
-    return {"random_forest": (rf, config.RF_GRID),
-            "hist_gradient_boosting": (hgb, config.HGB_GRID)}
+    hgb = HistGradientBoostingClassifier(
+        max_iter=config.SAMPLE_HGB_MAX_ITER if sample else config.HGB_MAX_ITER,
+        early_stopping=False, random_state=config.SEED)
+    return {"random_forest": (rf, config.SAMPLE_RF_GRID if sample else config.RF_GRID),
+            "hist_gradient_boosting": (hgb, config.SAMPLE_HGB_GRID if sample else config.HGB_GRID)}
 
 
-def all_models() -> dict[str, tuple[object, dict]]:
-    return {**baseline_models(), **comparison_models()}
+def all_models(sample: bool = False) -> dict[str, tuple[object, dict]]:
+    return {**baseline_models(), **comparison_models(sample)}

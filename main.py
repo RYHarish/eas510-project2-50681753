@@ -66,7 +66,8 @@ def main():
         if args.stage == "baselines":
             res = run_experiment(ds, splits, baseline_models(), out / "baselines")
         else:
-            res = run_experiment(ds, splits, all_models(), out / "models")
+            res = run_experiment(ds, splits, all_models(sample=args.data == "sample"),
+                                 out / "models")
         cols = ["split", "model", "roc_auc", "precision", "recall", "f1",
                 "recall@0.1%fpr", "recall@1.0%fpr", "test_fpr@1.0%fpr",
                 "distinct_test_scores", "cv_auc"]
