@@ -4,7 +4,9 @@ Full-data flow (needs data/raw/ember2018/, see data/download.py):
     build_index()      one fast regex pass over all 1M rows -> (file, line, month, label)
     draw_subsample()   stratified (month x label) random draw of SUBSAMPLE_SIZE rows
     build_processed()  parse + vectorize only the drawn rows -> data/processed/
-Sample flow: load_dataset("sample") reads the bundled data/sample/ember_sample.npz.
+    load_families()    AVClass family of each drawn row -> data/processed/families.csv
+Sample flow: load_dataset("sample") reads the bundled data/sample/ember_sample.npz
+(no family labels; the family error analysis runs on the full data only).
 """
 from __future__ import annotations
 
@@ -19,6 +21,7 @@ import pandas as pd
 import config
 from src.features import N_FEATURES, vectorize
 
+_AVCLASS_RE = re.compile(rb'"avclass":\s*"([^"]*)"')
 _META_RE = re.compile(rb'"sha256":\s*"([0-9a-f]+)".*?"appeared":\s*"([^"]*)",\s*"label":\s*(-?\d)')
 
 
@@ -28,6 +31,7 @@ class Dataset:
     y: np.ndarray          # (n,) int8, 0 = benign, 1 = malicious
     month: np.ndarray      # (n,) str "YYYY-MM" first-seen month
     sha256: np.ndarray     # (n,) str
+    family: np.ndarray | None = None   # (n,) str AVClass malware family ("" = none/benign)
 
 
 # ---------------------------------------------------------------------------- index
@@ -93,11 +97,45 @@ def build_processed(out_dir: Path = config.PROCESSED_DIR, batch: int = 5000) -> 
     return load_processed(out_dir)
 
 
+def build_families(meta: pd.DataFrame, raw_dir: Path = config.RAW_DIR) -> pd.Series:
+    """AVClass family label of every drawn row, read from the raw JSON (one pass over the
+    drawn lines only). EMBER ships AVClass labels for malicious files; benign rows are ""."""
+    fam = pd.Series("", index=meta.index, dtype=object)
+    for fname, grp in meta.groupby("file", sort=True):
+        line_to_row = dict(zip(grp.line, grp.index))
+        with open(raw_dir / fname, "rb") as fh:
+            for i, line in enumerate(fh):
+                row = line_to_row.get(i)
+                if row is None:
+                    continue
+                m = _AVCLASS_RE.search(line, 0, 4000)
+                fam[row] = (m.group(1).decode() if m
+                            else json.loads(line).get("avclass", "") or "")
+    return fam
+
+
+def load_families(meta: pd.DataFrame, out_dir: Path = config.PROCESSED_DIR) -> np.ndarray | None:
+    """Cached in data/processed/families.csv; built from data/raw on first use."""
+    cache = out_dir / "families.csv"
+    if cache.exists():
+        fam = pd.read_csv(cache, dtype={"sha256": str, "family": str}, keep_default_na=False)
+        if len(fam) == len(meta) and (fam.sha256.to_numpy() == meta.sha256.to_numpy()).all():
+            return fam.family.to_numpy(str)
+    if not any(config.RAW_DIR.glob("*.jsonl")):
+        print("[data] no raw files: family labels unavailable")
+        return None
+    print("[data] reading AVClass family labels for the drawn rows ...")
+    fam = build_families(meta)
+    pd.DataFrame({"sha256": meta.sha256, "family": fam}).to_csv(cache, index=False)
+    return fam.to_numpy(str)
+
+
 def load_processed(out_dir: Path = config.PROCESSED_DIR) -> Dataset:
     meta = pd.read_csv(out_dir / "meta.csv", dtype={"month": str})
     X = np.load(out_dir / "X.npy", mmap_mode="r")
     return Dataset(np.asarray(X), meta.label.to_numpy(np.int8),
-                   meta.month.to_numpy(str), meta.sha256.to_numpy(str))
+                   meta.month.to_numpy(str), meta.sha256.to_numpy(str),
+                   load_families(meta, out_dir))
 
 
 # ---------------------------------------------------------------------------- sample
