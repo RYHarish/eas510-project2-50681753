@@ -104,6 +104,7 @@ def run_experiment(ds, splits, models, out_dir: Path) -> pd.DataFrame:
     if details:
         pd.DataFrame(details).to_csv(out_dir / "logreg_coef_mass_by_group.csv")
     pd.DataFrame(perm).to_csv(out_dir / "permutation_auc_drop_by_group.csv")
+    _plot_importance(pd.DataFrame(perm), out_dir)
     if impurity:
         pd.DataFrame(impurity).to_csv(out_dir / "tree_impurity_importance_by_group.csv")
     _plot_rocs(rocs, out_dir)
@@ -139,3 +140,28 @@ def _plot_monthly(pm, res, out_dir):
         ax.tick_params(axis="x", rotation=45)
     axes[0].legend(fontsize=8)
     fig.tight_layout(); fig.savefig(out_dir / "time_split_by_month.png", dpi=130); plt.close(fig)
+
+
+def _plot_importance(perm: pd.DataFrame, out_dir):
+    """Heatmap: drop in validation ROC-AUC when a feature group is shuffled (rows = groups)."""
+    splits = sorted({c.split("/")[0] for c in perm.columns})
+    vmax = max(float(perm.to_numpy().max()), 1e-3)
+    fig, axes = plt.subplots(1, len(splits), figsize=(6.5 * len(splits), 5), squeeze=False,
+                             sharey=True)
+    for ax, split in zip(axes[0], splits):
+        sub = perm[[c for c in perm.columns if c.startswith(split + "/")]]
+        im = ax.imshow(sub.to_numpy(), cmap="Blues", vmin=0, vmax=vmax, aspect="auto")
+        ax.set_xticks(range(sub.shape[1]), [c.split("/")[1] for c in sub.columns],
+                      rotation=35, ha="right")
+        ax.set_yticks(range(sub.shape[0]), sub.index)
+        ax.tick_params(axis="y", labelleft=(ax is axes[0][0]))
+        for i in range(sub.shape[0]):
+            for j in range(sub.shape[1]):
+                v = sub.iat[i, j]
+                ax.text(j, i, f"{v:.3f}", ha="center", va="center", fontsize=7,
+                        color="white" if v > 0.6 * vmax else "black")
+        ax.set_title(f"{split} split")
+    fig.suptitle("Drop in validation ROC-AUC when one feature group is shuffled")
+    fig.colorbar(im, ax=axes[0].tolist(), shrink=0.8, label="drop in ROC-AUC (higher = more important)")
+    fig.savefig(out_dir / "importance_by_group.png", dpi=130, bbox_inches="tight")
+    plt.close(fig)
