@@ -1,0 +1,2 @@
+mean_fit_time,std_fit_time,mean_score_time,std_score_time,param_max_features,param_min_samples_leaf,split0_test_score,split1_test_score,split2_test_score,mean_test_score,std_test_score,rank_test_score
+0.1317721207936605,0.026959193735102957,0.003727595011393229,6.445400810098297e-05,sqrt,1,0.8789798570500323,0.8722014925373135,0.8703255313424806,0.8738356269766089,0.0037172691488390652,1

@@ -1,0 +1,2 @@
+mean_fit_time,std_fit_time,mean_score_time,std_score_time,param_learning_rate,param_max_leaf_nodes,split0_test_score,split1_test_score,split2_test_score,mean_test_score,std_test_score,rank_test_score
+1.8305619557698567,0.36378574229178634,0.0021257400512695312,0.00030834150449977367,0.1,31,0.9197530864197532,0.8507462686567164,0.9292440139897767,0.8999144563554154,0.03498239974344938,1
