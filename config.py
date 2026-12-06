@@ -30,6 +30,10 @@ TIME_TRAIN_END = "2018-06"
 # ---- evaluation ----------------------------------------------------------------
 FPR_TARGETS = (0.001, 0.01)   # report recall at 0.1% and 1% false-positive rate
 CV_FOLDS = 3
+# Time split: CV folds respect time. Fold k trains on every training month before the
+# k-th-from-last training month and validates on that month (expanding window), so a model
+# is never tuned on data newer than what it was trained on.
+TIME_CV_FOLDS = 3
 CV_SCORING = "roc_auc"
 N_JOBS = 6   # parallel CV fits; each logreg worker holds a float64 copy of the training data
 

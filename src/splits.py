@@ -21,6 +21,22 @@ def random_split(y: np.ndarray, n_train: int, seed: int = config.SEED):
     return np.sort(train), np.sort(test)
 
 
+def time_cv_folds(month: np.ndarray, n_folds: int = config.TIME_CV_FOLDS):
+    """Expanding-window CV over months, for use as GridSearchCV's `cv`.
+
+    `month` holds the first-seen month of each *training* row. With training months
+    m1 < ... < mK, fold i validates on m(K-n_folds+i) and trains on every earlier month.
+    Returns a list of (train_positions, val_positions) into the training rows.
+    """
+    months = np.unique(month)
+    if len(months) <= n_folds:
+        raise ValueError(f"need more than {n_folds} training months, got {len(months)}")
+    folds = []
+    for val_month in months[-n_folds:]:
+        folds.append((np.flatnonzero(month < val_month), np.flatnonzero(month == val_month)))
+    return folds
+
+
 def make_splits(y: np.ndarray, month: np.ndarray) -> dict[str, tuple[np.ndarray, np.ndarray]]:
     t_train, t_test = time_split(month)
     r_train, r_test = random_split(y, n_train=len(t_train))
