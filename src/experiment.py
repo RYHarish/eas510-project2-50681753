@@ -15,6 +15,7 @@ from sklearn.metrics import roc_curve
 from sklearn.model_selection import GridSearchCV, StratifiedKFold
 
 import config
+from src.errors import run_error_analysis
 from src.evaluate import metrics, per_month, threshold_at_fpr
 from src.features import GROUPS, feature_groups
 from src.importance import group_permutation, impurity_by_group
@@ -57,7 +58,7 @@ def linear_group_weights(model) -> dict:
 
 def run_experiment(ds, splits, models, out_dir: Path) -> pd.DataFrame:
     out_dir.mkdir(parents=True, exist_ok=True)
-    rows, monthly, rocs, details, impurity, perm = [], [], {}, {}, {}, {}
+    rows, monthly, rocs, details, impurity, perm, scored = [], [], {}, {}, {}, {}, {}
     for split_name, (tr, va, te) in splits.items():
         Xtr, ytr, Xte, yte = ds.X[tr], ds.y[tr], ds.X[te], ds.y[te]
         for model_name, (est, grid) in models.items():
@@ -70,6 +71,7 @@ def run_experiment(ds, splits, models, out_dir: Path) -> pd.DataFrame:
             pred = gs.best_estimator_.predict(Xte)
             elapsed = time.time() - t0
             m = metrics(yte, score, pred, thr)
+            scored[(split_name, model_name)] = (score, thr)
             # few distinct scores = many ties: a fixed-FPR threshold then cannot be placed
             # between tied samples, which is why the decision tree's recall@FPR collapses
             rows.append({"split": split_name, "model": model_name, **m,
@@ -108,6 +110,9 @@ def run_experiment(ds, splits, models, out_dir: Path) -> pd.DataFrame:
     if impurity:
         pd.DataFrame(impurity).to_csv(out_dir / "tree_impurity_importance_by_group.csv")
     _plot_rocs(rocs, out_dir)
+    t = res[res.split == "time"]
+    best = t.loc[t.roc_auc.idxmax(), "model"] if len(t) else res.loc[res.roc_auc.idxmax(), "model"]
+    run_error_analysis(ds, splits, scored, best, out_dir)
     if monthly:
         _plot_monthly(pd.concat(monthly), res, out_dir)
     return res
