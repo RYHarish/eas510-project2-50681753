@@ -17,6 +17,7 @@ from sklearn.model_selection import GridSearchCV, StratifiedKFold
 import config
 from src.evaluate import metrics, per_month, threshold_at_fpr
 from src.features import GROUPS, feature_groups
+from src.importance import impurity_by_group
 from src.splits import time_cv_folds
 
 
@@ -56,7 +57,7 @@ def linear_group_weights(model) -> dict:
 
 def run_experiment(ds, splits, models, out_dir: Path) -> pd.DataFrame:
     out_dir.mkdir(parents=True, exist_ok=True)
-    rows, monthly, rocs, details = [], [], {}, {}
+    rows, monthly, rocs, details, impurity = [], [], {}, {}, {}
     for split_name, (tr, va, te) in splits.items():
         Xtr, ytr, Xte, yte = ds.X[tr], ds.y[tr], ds.X[te], ds.y[te]
         for model_name, (est, grid) in models.items():
@@ -85,6 +86,9 @@ def run_experiment(ds, splits, models, out_dir: Path) -> pd.DataFrame:
                 out_dir / f"cv_{split_name}_{model_name}.csv", index=False)
             if model_name.startswith("logreg"):
                 details[f"{split_name}/{model_name}"] = linear_group_weights(gs.best_estimator_)
+            imp = impurity_by_group(gs.best_estimator_)
+            if imp is not None:
+                impurity[f"{split_name}/{model_name}"] = imp
             if split_name == "time":
                 pm = per_month(yte, score, pred, ds.month[te], thr)
                 pm.insert(0, "model", model_name)
@@ -96,6 +100,8 @@ def run_experiment(ds, splits, models, out_dir: Path) -> pd.DataFrame:
         pd.concat(monthly).to_csv(out_dir / "time_split_by_month.csv", index=False)
     if details:
         pd.DataFrame(details).to_csv(out_dir / "logreg_coef_mass_by_group.csv")
+    if impurity:
+        pd.DataFrame(impurity).to_csv(out_dir / "tree_impurity_importance_by_group.csv")
     _plot_rocs(rocs, out_dir)
     if monthly:
         _plot_monthly(pd.concat(monthly), res, out_dir)
