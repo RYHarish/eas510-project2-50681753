@@ -15,7 +15,7 @@ from sklearn.metrics import roc_curve
 from sklearn.model_selection import GridSearchCV, StratifiedKFold
 
 import config
-from src.evaluate import metrics, per_month
+from src.evaluate import metrics, per_month, threshold_at_fpr
 from src.features import GROUPS, feature_groups
 from src.splits import time_cv_folds
 
@@ -57,15 +57,18 @@ def linear_group_weights(model) -> dict:
 def run_experiment(ds, splits, models, out_dir: Path) -> pd.DataFrame:
     out_dir.mkdir(parents=True, exist_ok=True)
     rows, monthly, rocs, details = [], [], {}, {}
-    for split_name, (tr, _val, te) in splits.items():
+    for split_name, (tr, va, te) in splits.items():
         Xtr, ytr, Xte, yte = ds.X[tr], ds.y[tr], ds.X[te], ds.y[te]
         for model_name, (est, grid) in models.items():
             t0 = time.time()
             gs = tune_and_fit(est, grid, Xtr, ytr, cv_for(split_name, ds.month[tr]))
+            # thresholds for the fixed-FPR operating points come from validation rows only
+            val_score = ranking_score(gs.best_estimator_, ds.X[va])
+            thr = {t: threshold_at_fpr(ds.y[va], val_score, t) for t in config.FPR_TARGETS}
             score = ranking_score(gs.best_estimator_, Xte)
             pred = gs.best_estimator_.predict(Xte)
             elapsed = time.time() - t0
-            m = metrics(yte, score, pred)
+            m = metrics(yte, score, pred, thr)
             rows.append({"split": split_name, "model": model_name, **m,
                          "cv_auc": round(gs.best_score_, 4), "train_n": len(tr),
                          "best_params": json.dumps(gs.best_params_), "seconds": round(elapsed, 1)})
@@ -79,7 +82,7 @@ def run_experiment(ds, splits, models, out_dir: Path) -> pd.DataFrame:
             if model_name.startswith("logreg"):
                 details[f"{split_name}/{model_name}"] = linear_group_weights(gs.best_estimator_)
             if split_name == "time":
-                pm = per_month(yte, score, pred, ds.month[te])
+                pm = per_month(yte, score, pred, ds.month[te], thr)
                 pm.insert(0, "model", model_name)
                 monthly.append(pm)
 
