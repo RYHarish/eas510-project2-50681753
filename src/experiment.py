@@ -17,11 +17,19 @@ from sklearn.model_selection import GridSearchCV, StratifiedKFold
 import config
 from src.evaluate import metrics, per_month
 from src.features import GROUPS, feature_groups
+from src.splits import time_cv_folds
 
 
-def tune_and_fit(est, grid, X, y):
+def cv_for(split_name, train_months):
+    """Random split: stratified shuffled K-fold. Time split: expanding-window folds by month,
+    so the time-split model is never tuned on data newer than its training data."""
+    if split_name == "time":
+        return time_cv_folds(train_months)
+    return StratifiedKFold(config.CV_FOLDS, shuffle=True, random_state=config.SEED)
+
+
+def tune_and_fit(est, grid, X, y, cv):
     """Hyperparameters are chosen by CV on the training rows only; test rows are never seen."""
-    cv = StratifiedKFold(config.CV_FOLDS, shuffle=True, random_state=config.SEED)
     gs = GridSearchCV(clone(est), grid, scoring=config.CV_SCORING, cv=cv,
                       n_jobs=config.N_JOBS, refit=True)
     gs.fit(X, y)
@@ -53,7 +61,7 @@ def run_experiment(ds, splits, models, out_dir: Path) -> pd.DataFrame:
         Xtr, ytr, Xte, yte = ds.X[tr], ds.y[tr], ds.X[te], ds.y[te]
         for model_name, (est, grid) in models.items():
             t0 = time.time()
-            gs = tune_and_fit(est, grid, Xtr, ytr)
+            gs = tune_and_fit(est, grid, Xtr, ytr, cv_for(split_name, ds.month[tr]))
             score = ranking_score(gs.best_estimator_, Xte)
             pred = gs.best_estimator_.predict(Xte)
             elapsed = time.time() - t0
