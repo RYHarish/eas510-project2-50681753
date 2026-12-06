@@ -121,7 +121,67 @@ data is a short horizon for drift.
 
 ## 4. Methodology
 
-_To be written._
+**Splits.** Both splits use the same 149,999 rows and the same sizes.
+
+* *Time split:* training period January–June 2018, test period July–December 2018 (89,205 rows).
+* *Random split:* a stratified random draw of the same number of training rows (60,794) from all
+  twelve months; the remaining 89,205 rows are the test set.
+
+So the only difference between the two is *which* rows are used for training. Within each
+training set I hold out a **validation** slice of 9,680 rows: June 2018 for the time split, and a
+stratified random slice of the same size for the random split. Models are tuned and fit on the
+remaining 51,114 **fit** rows (`results/full/splits.csv`).
+
+**Leakage safeguards.**
+1. Test rows are used only for the final evaluation.
+2. Hyperparameters are chosen by 3-fold cross-validation on the fit rows only. For the time split
+   the folds are *expanding-window by month* (train on January–February, validate on March; train
+   on January–March, validate on April; train on January–April, validate on May), so tuning never
+   looks forward in time. The random split uses stratified shuffled folds. Using shuffled folds on
+   the time split (as in my interim update) gave CV scores well above the later test scores; the
+   month-ordered folds remove that optimism.
+3. Preprocessing (log transform and scaling) is part of each model's scikit-learn `Pipeline`, so it
+   is re-fit inside every CV fold and never sees validation or test rows.
+4. Decision thresholds for the fixed-FPR operating points are chosen on the validation rows and
+   then applied unchanged to the test rows (below).
+
+**Models.** All from scikit-learn 1.9.1, with grids in `config.py`.
+
+| Model | Role | Preprocessing | Tuned by CV |
+|---|---|---|---|
+| Logistic regression, L1 (SGD) | baseline; L1 for feature selection | signed log1p + standardise | α ∈ {10⁻⁵ … 10⁻¹} |
+| Logistic regression, L2 (SGD) | baseline | signed log1p + standardise | α ∈ {10⁻⁵ … 10⁻²} |
+| Decision tree | baseline | none | depth {10, 20, 40} × min leaf {1, 10, 50} |
+| Random forest (100 trees) | comparison | none | min leaf {1, 5} |
+| Histogram gradient boosting (300 rounds) | comparison | none (binned) | max leaf nodes {31, 63} |
+
+Logistic regression is fit by stochastic gradient descent. For L2 I use averaged SGD for stable
+convergence; for L1 I use the last iterate, because averaging the iterates makes almost every
+weight non-zero and hides the sparsity L1 is meant to produce (this is why L1 showed no sparsity
+in my interim update).
+
+**Metrics.** Higher is better for all of them.
+
+* *ROC-AUC* measures ranking quality across all thresholds.
+* *Precision, recall and F1* at each model's default decision threshold.
+* *Recall at 0.1% and 1% false-positive rate (FPR).* In security, flagging legitimate software is
+  costly, so detectors are run at a very low FPR. I choose the threshold on the validation rows
+  so that at most 0.1% (or 1%) of validation benign files are flagged, then report the test
+  recall at that threshold *and* the FPR it actually produces on the test set. On the time split
+  that FPR can drift away from the target, which is part of the finding. For comparison I also
+  store the optimistic value read directly off the test ROC curve (`roc_recall@…`).
+* *Per-month* metrics over the time-split test months, to show how performance changes with
+  distance from the training period.
+
+**Interpretation tools.** Grouped permutation importance (shuffle all columns of one feature group
+together on the validation rows and measure the drop in ROC-AUC) for every model; impurity
+importance for the tree models; coefficient mass per group for the linear models; and an error
+analysis of malware missed at the 1%-FPR threshold by month and by AVClass family, comparing
+families seen and unseen in the training rows.
+
+**Configuration and reproducibility.** Seeds, sizes, split boundaries and grids are in `config.py`
+(seed 42 for subsampling, splitting, CV and every estimator). Each run records its environment,
+runtime and peak memory in `results/<data>/run_info_<stage>.json`.
 
 ## 5. Results
 
